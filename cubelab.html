@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10131b">
+<title>CubeLab — CFOP Tracker</title>
+<style>
+:root{--bg:#10131b;--panel:#191f2b;--panel2:#222a39;--line:#30394a;--text:#f2f5fa;--muted:#a3aec0;--accent:#9be15d;--accent2:#63c7ff;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% -10%,#26344a 0,transparent 35%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:20px max(18px,calc((100vw - 1100px)/2));border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:850;font-size:21px;letter-spacing:-.6px}.brand span{color:var(--accent)}.sub{color:var(--muted);font-size:12px}
+main{max-width:1100px;margin:auto;padding:22px 18px 60px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+button,select{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:10px 14px;cursor:pointer}
+button:hover{border-color:var(--accent)}button.primary{background:var(--accent);color:#14200d;border:0;font-weight:800}button:disabled{opacity:.45;cursor:not-allowed}.tab.active{background:var(--accent);color:#14200d;border-color:var(--accent);font-weight:800}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:18px;margin-bottom:16px}.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}.timer{text-align:center;padding:24px 8px}.time{font-size:clamp(54px,11vw,88px);font-variant-numeric:tabular-nums;font-weight:800;letter-spacing:-4px}.scramble{font-size:18px;line-height:1.8;letter-spacing:.5px;color:#dce7f7;min-height:60px}.muted{color:var(--muted)}.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.space{justify-content:space-between}.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}.step{background:var(--panel2);padding:12px;border-radius:12px;text-align:center}.step b{display:block;font-size:19px}.step small{color:var(--muted)}
+h2{font-size:18px;margin:0 0 13px}h3{font-size:15px;margin:0 0 8px}.hidden{display:none!important}
+video{width:100%;max-height:360px;background:#07090d;border-radius:12px;object-fit:contain}.cameraWrap{position:relative}.overlay{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);pointer-events:none;padding:8% 20%}.overlay i{border:1px solid #ffffff99;border-radius:5px;margin:3px;background:#ffffff08}
+.facegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;width:min(100%,240px);margin:12px auto}.sticker{aspect-ratio:1;border-radius:8px;border:2px solid #10131b;cursor:pointer}
+.faceRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.faceRow select{min-width:100px}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px 7px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:12px}
+.stat{font-size:25px;font-weight:800}.solve{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.notice{background:#242d3b;border-radius:10px;padding:11px;color:#c3d0e3;font-size:13px;line-height:1.5}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,1fr)}header{padding:16px}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">Cube<span>Lab</span></div><div class="sub">Camera · CFOP splits · Solve history</div></div><div class="sub">3×3 speedcubing</div></header>
+<main>
+<div class="tabs">
+<button class="tab active" data-tab="timer">Timer</button><button class="tab" data-tab="camera">Camera scan</button><button class="tab" data-tab="history">History & stats</button>
+</div>
+<section id="timer">
+<div class="grid">
+<div class="panel timer">
+<div class="muted">CURRENT SCRAMBLE</div>
+<div class="scramble" id="scramble"></div>
+<div class="row" style="justify-content:center"><button id="newScramble">New scramble</button><button id="copyScramble">Copy</button></div>
+<div class="time" id="clock">0.00</div>
+<div class="muted" id="timerHint">Press SPACE or tap Start to begin</div>
+<div class="row" style="justify-content:center;margin-top:16px"><button class="primary" id="startBtn">Start</button><button id="stopBtn" disabled>Stop & save</button><button id="resetBtn">Reset</button></div>
+<div class="steps">
+<div class="step"><small>Cross</small><b id="crossTime">—</b><button class="split" data-stage="Cross">Mark</button></div>
+<div class="step"><small>F2L</small><b id="f2lTime">—</b><button class="split" data-stage="F2L">Mark</button></div>
+<div class="step"><small>OLL</small><b id="ollTime">—</b><button class="split" data-stage="OLL">Mark</button></div>
+<div class="step"><small>PLL</small><b id="pllTime">—</b><button class="split" data-stage="PLL">Mark</button></div>
+</div>
+<div class="notice">Mark each CFOP stage when it is completed. Stage splits are recorded from the previous mark. Automatic stage recognition is not reliable from a single phone camera view because the cube is constantly rotated and partly hidden; this version uses one-tap stage marking.</div>
+</div>
+<div class="panel">
+<h2>Session</h2><div class="muted">Solves saved on this device</div>
+<div class="row space" style="margin-top:18px"><div><div class="stat" id="sessionCount">0</div><small class="muted">Solves</small></div><div><div class="stat" id="sessionBest">—</div><small class="muted">Best</small></div></div>
+<hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+<h3>Latest solve</h3><div id="latest" class="muted">No solves yet.</div>
+</div>
+</div>
+</section>
+<section id="camera" class="hidden">
+<div class="grid">
+<div class="panel">
+<h2>Scan your cube</h2>
+<p class="muted">Allow camera access, choose the face, hold it inside the guide and capture. Repeat for all six faces. Camera access requires HTTPS or localhost.</p>
+<div class="cameraWrap"><video id="video" autoplay playsinline muted></video><div class="overlay"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+<div class="row" style="margin-top:12px"><button class="primary" id="cameraOn">Enable camera</button><button id="capture" disabled>Capture face</button><button id="cameraOff" disabled>Stop camera</button></div>
+<div class="faceRow" style="margin-top:14px"><label for="faceSelect">Face being scanned</label><select id="faceSelect"><option value="U">U — Up</option><option value="R">R — Right</option><option value="F">F — Front</option><option value="D">D — Down</option><option value="L">L — Left</option><option value="B">B — Back</option></select><span class="muted" id="scanStatus">0 / 6 faces captured</span></div>
+<canvas id="canvas" class="hidden"></canvas>
+</div>
+<div class="panel">
+<h2>Detected face</h2><div class="muted">Tap any sticker to correct its colour.</div>
+<div class="facegrid" id="faceGrid"></div>
+<div class="row" style="justify-content:center">
+<button data-color="W">White</button><button data-color="Y">Yellow</button><button data-color="R">Red</button><button data-color="O">Orange</button><button data-color="G">Green</button><button data-color="B">Blue</button>
+</div>
+<p class="muted" style="font-size:12px">Select a sticker, then choose its correct colour. Centre stickers identify the face colour.</p>
+<button id="validate">Check scanned cube</button><div id="validation" class="notice" style="margin-top:12px">Scan all six faces to validate the cube.</div>
+</div>
+</div>
+<div class="notice">Camera scanning in this prototype samples the nine face regions from a fixed guide. Keep the cube square to the camera in bright, even light. Red/orange and white reflections can be confused; correct any wrong stickers manually. This is a face-scanning tool, not continuous live tracking during a solve.</div>
+</section>
+<section id="history" class="hidden">
+<div class="grid">
+<div class="panel"><h2>Statistics</h2><div class="row space"><div><div class="stat" id="allCount">0</div><small class="muted">Total solves</small></div><div><div class="stat" id="average">—</div><small class="muted">Mean</small></div><div><div class="stat" id="best">—</div><small class="muted">Best</small></div></div><h3 style="margin-top:24px">Average CFOP splits</h3><div id="stageStats" class="muted">No split data yet.</div></div>
+<div class="panel"><div class="row space"><h2>Previous solves</h2><button id="export">Export CSV</button></div><div id="historyList" class="muted">No solves saved.</div><button id="clearHistory" style="margin-top:16px">Clear history</button></div>
+</div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const COLORS={W:"#f4f4ec",Y:"#f4d52f",R:"#e84a4a",O:"#ff913d",G:"#35b86b",B:"#398be8"};
+let scr="",running=false,startAt=0,raf=0,marks=[],stageIndex=0,selectedSticker=4,faces={U:null,R:null,F:null,D:null,L:null,B:null},stream=null;
+let solves=JSON.parse(localStorage.getItem("cubelab-solves")||"[]");
+const save=()=>localStorage.setItem("cubelab-solves",JSON.stringify(solves));
+const fmt=n=>n==null?"—":Number(n).toFixed(2)+"s";
+const moves=["U","D","L","R","F","B"],suffix=["","'","2"];
+function scramble(){let a=[],last="";for(let i=0;i<20;i++){let m;do{m=moves[Math.floor(Math.random()*6)]}while(m===last);last=m;a.push(m+suffix[Math.floor(Math.random()*3)])}return a.join(" ")}
+function setScramble(){scr=scramble();$("scramble").textContent=scr}
+function elapsed(){return (performance.now()-startAt)/1000}
+function tick(){if(!running)return;$("clock").textContent=elapsed().toFixed(2);raf=requestAnimationFrame(tick)}
+function start(){if(running)return;running=true;startAt=performance.now();marks=[];stageIndex=0;["crossTime","f2lTime","ollTime","pllTime"].forEach(x=>$(x).textContent="—");$("startBtn").disabled=true;$("stopBtn").disabled=false;$("timerHint").textContent="Running — mark stages as you finish them";tick()}
+function mark(stage){if(!running||stageIndex>=4)return;const t=elapsed();marks.push({stage,time:t,split:t-(marks.length?marks[marks.length-1].time:0)});const ids=["crossTime","f2lTime","ollTime","pllTime"];$(ids[stageIndex]).textContent=fmt(marks[stageIndex].split);stageIndex++;if(stageIndex===4)$("timerHint").textContent="All CFOP stages marked — stop to save"}
+function stop(){if(!running)return;const total=elapsed();running=false;cancelAnimationFrame(raf);$("clock").textContent=total.toFixed(2);$("startBtn").disabled=false;$("stopBtn").disabled=true;$("timerHint").textContent="Solve saved";solves.unshift({date:new Date().toISOString(),time:total,scramble:scr,stages:marks});save();renderStats();$("latest").textContent=fmt(total)+" · "+new Date().toLocaleString()}
+function reset(){running=false;cancelAnimationFrame(raf);$("clock").textContent="0.00";$("startBtn").disabled=false;$("stopBtn").disabled=true;$("timerHint").textContent="Press SPACE or tap Start to begin";marks=[];stageIndex=0;["crossTime","f2lTime","ollTime","pllTime"].forEach(x=>$(x).textContent="—")}
+$("startBtn").onclick=start;$("stopBtn").onclick=stop;$("resetBtn").onclick=reset;$("newScramble").onclick=()=>{if(!running)setScramble()};$("copyScramble").onclick=()=>navigator.clipboard?.writeText(scr);
+document.querySelectorAll(".split").forEach(b=>b.onclick=()=>mark(b.dataset.stage));
+document.addEventListener("keydown",e=>{if(e.code==="Space"&&!["INPUT","SELECT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();if(!running)start();else if(stageIndex===4)stop()}});
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));["timer","camera","history"].forEach(x=>$(x).classList.toggle("hidden",x!==b.dataset.tab));if(b.dataset.tab==="history")renderStats()});
+function drawFace(){let face=faces[$("faceSelect").value]||Array(9).fill(null);$("faceGrid").innerHTML="";face.forEach((c,i)=>{let d=document.createElement("button");d.className="sticker";d.style.background=COLORS[c]||"#414958";d.title="Sticker "+(i+1)+" "+(c||"unknown");d.onclick=()=>{selectedSticker=i;document.querySelectorAll(".sticker").forEach((x,j)=>x.style.outline=j===i?"3px solid white":"none")};if(i===selectedSticker)d.style.outline="3px solid white";$("faceGrid").append(d)});$("scanStatus").textContent=Object.values(faces).filter(Boolean).length+" / 6 faces captured"}
+$("faceSelect").onchange=()=>{selectedSticker=4;drawFace()};
+document.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{let f=$("faceSelect").value;if(!faces[f])faces[f]=Array(9).fill(null);faces[f][selectedSticker]=b.dataset.color;drawFace()});
+$("cameraOn").onclick=async()=>{try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false});$("video").srcObject=stream;$("capture").disabled=false;$("cameraOff").disabled=false;$("cameraOn").disabled=true}catch(e){alert("Could not open camera. Check browser permission and use HTTPS or localhost.")}};
+$("cameraOff").onclick=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("video").srcObject=null;$("capture").disabled=true;$("cameraOff").disabled=true;$("cameraOn").disabled=false};
+function rgbToColor(r,g,b){let max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,h=0,s=max===0?0:d/max,v=max/255;if(d){if(max===r)h=((g-b)/d+(g<b?6:0))*60;else if(max===g)h=((b-r)/d+2)*60;else h=((r-g)/d+4)*60}if(v>.78&&s<.22)return"W";if(h<14||h>=345)return"R";if(h<42)return"O";if(h<75)return"Y";if(h<165)return"G";if(h<260)return"B";return"W"}
+$("capture").onclick=()=>{const v=$("video"),c=$("canvas"),ctx=c.getContext("2d");if(!v.videoWidth)return;c.width=v.videoWidth;c.height=v.videoHeight;ctx.drawImage(v,0,0);let data=[];for(let y=0;y<3;y++)for(let x=0;x<3;x++){let px=Math.floor(c.width*(.20+x*.30)),py=Math.floor(c.height*(.20+y*.30)),im=ctx.getImageData(px-8,py-8,16,16).data,r=0,g=0,b=0,n=im.length/4;for(let k=0;k<im.length;k+=4){r+=im[k];g+=im[k+1];b+=im[k+2]}data.push(rgbToColor(r/n,g/n,b/n))}faces[$("faceSelect").value]=data;selectedSticker=4;drawFace()};
+$("validate").onclick=()=>{let all=Object.values(faces);if(all.some(x=>!x)){ $("validation").textContent="Incomplete: scan all six faces.";return}let counts={W:0,Y:0,R:0,O:0,G:0,B:0};all.flat().forEach(c=>counts[c]++);let bad=Object.entries(counts).filter(([c,n])=>n!==9);$("validation").textContent=bad.length?"Colour counts are not valid (each colour must appear 9 times): "+bad.map(([c,n])=>c+"="+n).join(", "):"Colour counts look valid (9 of each colour). This is a basic check; full cube legality and orientation are not yet verified."};
+function renderStats(){let count=solves.length,avg=count?solves.reduce((a,s)=>a+s.time,0)/count:null,best=count?Math.min(...solves.map(s=>s.time)):null;$("sessionCount").textContent=count;$("sessionBest").textContent=fmt(best);$("allCount").textContent=count;$("average").textContent=fmt(avg);$("best").textContent=fmt(best);$("latest").textContent=count?fmt(solves[0].time)+" · "+new Date(solves[0].date).toLocaleString():"No solves yet.";
+let names=["Cross","F2L","OLL","PLL"],vals=names.map((n,i)=>solves.map(s=>s.stages?.[i]?.split).filter(x=>Number.isFinite(x)));$("stageStats").innerHTML=names.map((n,i)=>n+": "+(vals[i].length?fmt(vals[i].reduce((a,b)=>a+b,0)/vals[i].length)+" average":"—")).join("<br>");
+$("historyList").innerHTML=count?solves.slice(0,50).map((s,i)=>`<div class="solve"><div><b>${fmt(s.time)}</b><div class="muted" style="font-size:12px">${new Date(s.date).toLocaleString()}</div><div class="muted" style="font-size:11px">${s.scramble}</div></div><button data-delete="${i}">Delete</button></div>`).join(""):"No solves saved.";document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{solves.splice(+b.dataset.delete,1);save();renderStats()})}
+$("clearHistory").onclick=()=>{if(confirm("Delete all saved solves from this device?")){solves=[];save();renderStats()}};
+$("export").onclick=()=>{let rows=[["date","time","scramble","cross","f2l","oll","pll"],...solves.map(s=>[s.date,s.time,s.scramble,...[0,1,2,3].map(i=>s.stages?.[i]?.split??"")])];let csv=rows.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(",")).join("\n"),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="cubelab-solves.csv";a.click();URL.revokeObjectURL(a.href)};
+setScramble();drawFace();renderStats();
+</script>
+</body></html>
